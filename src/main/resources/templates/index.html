@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistema de Inventario - Registro</title>
+    <style>
+        :root {
+            --primary: #2c3e50;
+            --secondary: #34495e;
+            --error: #e74c3c;
+            --success: #27ae60;
+            --accent: #3498db;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f0f2f5;
+            margin: 0;
+            padding: 0;
+        }
+
+
+        .container {
+            display: flex;
+            justify-content: center;
+            padding-top: 50px;
+        }
+
+        .card {
+            background: white;
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.1);
+            width: 100%;
+            max-width: 450px;
+        }
+
+        h2 { color: var(--primary); text-align: center; margin-bottom: 25px; }
+        .form-group { margin-bottom: 15px; }
+        label { display: block; margin-bottom: 5px; font-weight: 600; color: #555; }
+        input { width: 100%; padding: 10px; border: 1px solid #ddd; border-radius: 6px; box-sizing: border-box; transition: 0.3s; }
+        input:focus { border-color: var(--primary); outline: none; box-shadow: 0 0 5px rgba(44, 62, 80, 0.2); }
+
+        .error-msg { color: var(--error); font-size: 0.85em; display: none; margin-top: 5px; }
+
+        .btn-submit {
+            width: 100%;
+            background: var(--primary);
+            color: white;
+            padding: 12px;
+            border: none;
+            border-radius: 6px;
+            font-size: 16px;
+            cursor: pointer;
+            margin-top: 10px;
+            font-weight: bold;
+        }
+
+        .btn-submit:hover { background: #1a252f; }
+
+        #mensajeServidor {
+            margin-top: 20px;
+            padding: 10px;
+            border-radius: 6px;
+            text-align: center;
+            display: none;
+            font-weight: 600;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="card">
+        <h2>Registro de Producto</h2>
+        <form id="formProducto">
+            <div class="form-group">
+                <label>Nombre del Producto:</label>
+                <input type="text" id="nombre_producto" placeholder="Ej: Monitor LED 24'">
+                <div id="err_nombre" class="error-msg">El nombre debe tener entre 3 y 60 caracteres.</div>
+            </div>
+
+            <div class="form-group">
+                <label>Precio:</label>
+                <input type="number" id="precio" step="0.01" placeholder="0.00">
+                <div id="err_precio" class="error-msg">Ingrese un precio válido mayor a 0.</div>
+            </div>
+
+            <div class="form-group">
+                <label>Stock:</label>
+                <input type="number" id="stock" placeholder="0">
+                <div id="err_stock" class="error-msg">El stock no puede ser negativo.</div>
+            </div>
+
+            <button type="submit" class="btn-submit">Guardar en Base de Datos</button>
+        </form>
+        <div id="mensajeServidor"></div>
+    </div>
+</div>
+
+<script>
+    document.getElementById('formProducto').addEventListener('submit', async (e) => {
+        e.preventDefault();
+
+        document.querySelectorAll('.error-msg').forEach(d => d.style.display = 'none');
+        const msjServidor = document.getElementById('mensajeServidor');
+        msjServidor.style.display = 'none';
+
+        const nombre = document.getElementById('nombre_producto').value.trim();
+        const precio = document.getElementById('precio').value;
+        const stock = document.getElementById('stock').value;
+
+        let valido = true;
+        if (nombre.length < 3 || nombre.length > 60) {
+            document.getElementById('err_nombre').style.display = 'block';
+            valido = false;
+        }
+        if (precio <= 0 || precio === "") {
+            document.getElementById('err_precio').style.display = 'block';
+            valido = false;
+        }
+        if (stock < 0 || stock === "") {
+            document.getElementById('err_stock').style.display = 'block';
+            valido = false;
+        }
+
+        if (valido) {
+            const data = {
+                nombre_producto: nombre,
+                precio: parseFloat(precio),
+                stock: parseInt(stock),
+                estado: 1
+            };
+
+            try {
+                const response = await fetch('http://localhost:8088/api/productos/registrar', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(data)
+                });
+
+                const result = await response.text();
+
+                if (response.ok) {
+                    msjServidor.style.background = '#d4edda';
+                    msjServidor.style.color = '#155724';
+                    msjServidor.innerText = "✅ " + result;
+                    document.getElementById('formProducto').reset();
+                } else {
+                    throw new Error(result);
+                }
+                msjServidor.style.display = 'block';
+
+            } catch (error) {
+                msjServidor.style.background = '#f8d7da';
+                msjServidor.style.color = '#721c24';
+                msjServidor.innerText = "Error: No se pudo conectar con el servidor.";
+                msjServidor.style.display = 'block';
+            }
+        }
+    });
+</script>
+</body>
+</html>
